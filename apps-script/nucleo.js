@@ -118,6 +118,12 @@ function preciosInventados(borrador, catalogo, negocio) {
   return montosEn(borrador).filter((m) => !validos.has(m));
 }
 
+// Un texto que empieza con = + - @ la planilla lo toma como fórmula: se le antepone un apóstrofo.
+function textoSeguroParaPlanilla(valor) {
+  if (typeof valor !== 'string') return valor;
+  return /^[=+\-@\t\r]/.test(valor) ? "'" + valor : valor;
+}
+
 function debeAvisar(fila) {
   return fila.categoria === 'reclamo' || fila.urgente === true;
 }
@@ -126,5 +132,6 @@ if (typeof module !== 'undefined') {
   module.exports = {
     CATEGORIAS, ESQUEMA_RESPUESTA, BORRADOR_GENERICO,
     validarConsulta, armarPedidoIA, interpretarRespuestaIA, preciosInventados, debeAvisar,
+    textoSeguroParaPlanilla,
   };
 }

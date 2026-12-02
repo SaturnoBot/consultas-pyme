@@ -3,7 +3,7 @@ import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
 const {
   validarConsulta, armarPedidoIA, interpretarRespuestaIA, preciosInventados,
-  debeAvisar, ESQUEMA_RESPUESTA, BORRADOR_GENERICO,
+  debeAvisar, ESQUEMA_RESPUESTA, BORRADOR_GENERICO, textoSeguroParaPlanilla,
 } = require('../../apps-script/nucleo.js');
 
 const catalogo = [
@@ -110,6 +110,16 @@ describe('preciosInventados', () => {
   it('acepta totales que son múltiplos de un precio', () => {
     expect(preciosInventados('Dos albahacas son $5000', catalogo)).toEqual([]);
   });
+});
+
+describe('textoSeguroParaPlanilla', () => {
+  it('una fórmula queda como texto', () => {
+    expect(textoSeguroParaPlanilla('=IMPORTXML("http://x")')).toBe('\'=IMPORTXML("http://x")');
+    expect(textoSeguroParaPlanilla('+5491100000000')).toBe("'+5491100000000");
+    expect(textoSeguroParaPlanilla('@usuario')).toBe("'@usuario");
+  });
+  it('texto común no cambia', () => expect(textoSeguroParaPlanilla('¿Tienen albahaca?')).toBe('¿Tienen albahaca?'));
+  it('lo que no es texto no cambia', () => expect(textoSeguroParaPlanilla(3)).toBe(3));
 });
 
 describe('debeAvisar', () => {
