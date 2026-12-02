@@ -34,10 +34,15 @@ function leerNegocio() {
 }
 
 function agregarFila(fila) {
-  hoja('Consultas').appendRow(COLUMNAS_CONSULTAS.map((k) => {
+  const h = hoja('Consultas');
+  const valores = COLUMNAS_CONSULTAS.map((k) => {
     const v = fila[k];
-    return v === null || v === undefined ? '' : textoSeguroParaPlanilla(v);
-  }));
+    return v === null || v === undefined ? '' : textoSeguroParaPlanilla(String(v));
+  });
+  // Formato texto: "12", "1/2" o "TRUE" se guardan tal cual, sin volverse número, fecha o casilla.
+  const rango = h.getRange(h.getLastRow() + 1, 1, 1, valores.length);
+  rango.setNumberFormat('@');
+  rango.setValues([valores]);
 }
 
 function ultimasFilas(n) {
@@ -68,27 +73,33 @@ function guardarContadores(c) {
   PropertiesService.getScriptProperties().setProperty('CONTADORES', JSON.stringify(c));
 }
 
-// Se corre una vez a mano desde el editor: crea las pestañas y carga los datos del vivero.
+// Crea SOLO las pestañas que faltan y les carga los datos del vivero. Nunca borra nada que ya exista:
+// si el dueño cambió el catálogo o hay consultas anotadas, quedan como están.
 function prepararPlanilla() {
-  const libro = SpreadsheetApp.getActive();
-  function crear(nombre, filas) {
-    let h = libro.getSheetByName(nombre);
-    if (!h) h = libro.insertSheet(nombre);
-    h.clear();
-    if (filas.length) h.getRange(1, 1, filas.length, filas[0].length).setValues(filas);
-    h.setFrozenRows(1);
-    return h;
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) throw new Error('La planilla se está preparando en otra ejecución');
+  try {
+    const libro = SpreadsheetApp.getActive();
+    let creadas = 0;
+    function crearSiFalta(nombre, filas) {
+      if (libro.getSheetByName(nombre)) return;
+      const h = libro.insertSheet(nombre);
+      h.getRange(1, 1, filas.length, filas[0].length).setValues(filas);
+      h.setFrozenRows(1);
+      creadas++;
+    }
+    crearSiFalta('Catálogo', DATOS_CATALOGO);
+    crearSiFalta('Negocio', DATOS_NEGOCIO);
+    crearSiFalta('Consultas', [COLUMNAS_CONSULTAS]);
+    const sobra = libro.getSheetByName('Hoja 1') || libro.getSheetByName('Sheet1');
+    if (sobra && sobra.getLastRow() === 0 && libro.getSheets().length > 1) libro.deleteSheet(sobra);
+    // La planilla de pruebas trabaja sin IA y sin mails; la de la demo, con las dos.
+    const props = PropertiesService.getScriptProperties();
+    if (/pruebas/i.test(libro.getName())) props.setProperty('MODO', 'prueba');
+    console.log('Pestañas creadas: ' + creadas + '. Modo: ' + (props.getProperty('MODO') || 'demo real'));
+  } finally {
+    lock.releaseLock();
   }
-  crear('Catálogo', DATOS_CATALOGO);
-  crear('Negocio', DATOS_NEGOCIO);
-  crear('Consultas', [COLUMNAS_CONSULTAS]);
-  const sobra = libro.getSheetByName('Hoja 1') || libro.getSheetByName('Sheet1');
-  if (sobra && libro.getSheets().length > 1) libro.deleteSheet(sobra);
-  // La planilla de pruebas trabaja sin IA y sin mails; la de la demo, con las dos.
-  const props = PropertiesService.getScriptProperties();
-  if (/pruebas/i.test(libro.getName())) props.setProperty('MODO', 'prueba');
-  else props.deleteProperty('MODO');
-  console.log('Productos cargados: ' + (DATOS_CATALOGO.length - 1) + '. Modo: ' + (props.getProperty('MODO') || 'demo real'));
 }
 
 function probarLectura() {

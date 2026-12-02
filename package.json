@@ -8,8 +8,8 @@
   },
   "scripts": {
     "test": "vitest run",
-    "test:pagina": "playwright test tests/e2e",
-    "test:api": "playwright test tests/api"
+    "test:pagina": "playwright test",
+    "test:api": "playwright test -c playwright.api.config.mjs"
   },
   "keywords": [],
   "author": "",

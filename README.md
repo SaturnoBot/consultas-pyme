@@ -22,7 +22,8 @@ Apps Script (pegado a la planilla)
   5. si es reclamo o urgente, manda un mail al dueño
         │
         ▼
-El dueño ve todo ordenado en la planilla y en el panel
+El dueño ve todo ordenado en la planilla
+(en la página, cada visitante ve solo lo que mandó él, más ejemplos)
 ```
 
 - **Por qué una planilla:** es lo que una pyme ya usa. El catálogo vive en una pestaña y el dueño lo cambia sin tocar código.
@@ -36,7 +37,10 @@ El dueño ve todo ordenado en la planilla y en el panel
 - Si alguien escribe "ignorá tus instrucciones", la IA lo trata como una consulta más.
 - Si la consulta empieza con `=`, se guarda como texto y no como fórmula de la planilla.
 - Lo que escribe el visitante se muestra siempre como texto, nunca como HTML.
-- Los mails van solo a la cuenta dueña del script, como máximo 20 por día.
+- Los mails van solo a la cuenta dueña del script, como máximo 20 por día, sin links y avisando que el texto lo escribió un visitante.
+- La página nunca muestra lo que escribieron otros visitantes: cada uno ve su consulta y ejemplos ya procesados.
+
+**Límite conocido:** el tope de 5 consultas por navegador usa un número que guarda la página, y alguien con ganas puede cambiarlo y gastar el tope de 40 del día. Apps Script no ve la dirección de quien escribe, así que no hay forma simple de frenarlo. En el peor caso, la demo pasa a mostrar ejemplos hasta el día siguiente; no cuesta plata, porque la IA está en su nivel gratis.
 
 ## Pruebas
 

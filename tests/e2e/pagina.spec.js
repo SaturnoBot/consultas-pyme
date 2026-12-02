@@ -61,12 +61,14 @@ test('endpoint caído no cuelga la página', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Mandar consulta' })).toBeEnabled();
 });
 
-test('muestra HTML como texto', async ({ page }) => {
-  const ataque = '<img src=x onerror="window.hackeado=1">';
-  simular(page, { post: (r) => r.fulfill({ json: { ok: true } }), ultimas: [{ ...filaCherry, consulta: ataque, borrador: ataque }] });
-  await page.goto('/');
-  await expect(page.locator('#lista')).toContainText(ataque);
-  await expect(page.locator('#lista img')).toHaveCount(0);
+test("muestra HTML como texto", async ({ page }) => {
+  const ataque = "<img src=x onerror=\"window.hackeado=1\">";
+  simular(page, { post: (r) => r.fulfill({ json: { ok: true, fila: { ...filaCherry, consulta: ataque, borrador: ataque } } }) });
+  await page.goto("/");
+  await page.getByLabel("Tu consulta").fill("hola, ¿tienen menta?");
+  await page.getByRole("button", { name: "Mandar consulta" }).click();
+  await expect(page.locator("#lista")).toContainText(ataque);
+  await expect(page.locator("#lista img")).toHaveCount(0);
   expect(await page.evaluate(() => window.hackeado)).toBeUndefined();
 });
 
@@ -79,9 +81,32 @@ test('consulta vacía no se manda', async ({ page }) => {
   expect(s.cuantosPost()).toBe(0);
 });
 
-test('panel vacío o caído muestra ejemplos al cargar', async ({ page }) => {
-  await page.route(ENDPOINT, (route) => route.fulfill({ status: 500, body: 'error' }));
-  await page.goto('/');
-  await expect(page.locator('#lista .tarjeta')).toHaveCount(8);
-  await expect(page.locator('#aviso-ejemplos')).toBeVisible();
+test("al cargar muestra ejemplos y no le pide nada al servidor", async ({ page }) => {
+  let pedidos = 0;
+  await page.route(ENDPOINT, (route) => { pedidos++; return route.fulfill({ json: { ok: true } }); });
+  await page.goto("/");
+  await expect(page.locator("#lista .tarjeta")).toHaveCount(8);
+  await expect(page.locator("#aviso-ejemplos")).toBeVisible();
+  await page.waitForTimeout(1500);
+  expect(pedidos).toBe(0);
+});
+
+test("tu consulta aparece arriba de los ejemplos", async ({ page }) => {
+  simular(page, { post: (r) => r.fulfill({ json: { ok: true, fila: filaCherry } }) });
+  await page.goto("/");
+  await page.getByLabel("Tu consulta").fill("¿Tienen tomate cherry?");
+  await page.getByRole("button", { name: "Mandar consulta" }).click();
+  await expect(page.locator("#lista .tarjeta").first()).toContainText("Sí, sale $1800.");
+  await expect(page.locator("#lista .tarjeta")).toHaveCount(9);
+});
+
+test("con el almacenamiento del navegador bloqueado igual se puede mandar", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "localStorage", { get() { throw new Error("bloqueado"); } });
+  });
+  simular(page, { post: (r) => r.fulfill({ json: { ok: true, fila: filaCherry } }) });
+  await page.goto("/");
+  await page.getByLabel("Tu consulta").fill("¿Tienen tomate cherry?");
+  await page.getByRole("button", { name: "Mandar consulta" }).click();
+  await expect(page.getByRole("status")).toContainText("Listo");
 });

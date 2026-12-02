@@ -10,7 +10,9 @@ function responderJSON(objeto) {
 function doPost(e) {
   let cuerpo = null;
   try {
-    cuerpo = JSON.parse(e && e.postData ? e.postData.contents : '');
+    const crudo = e && e.postData ? e.postData.contents : '';
+    if (crudo.length > 5000) return responderJSON({ ok: false, motivo: 'larga' });
+    cuerpo = JSON.parse(crudo);
   } catch (err) {
     return responderJSON({ ok: false, motivo: 'vacia' });
   }
@@ -26,6 +28,9 @@ function doPost(e) {
     const r = chequearLimite(leerContadores(), hoyArgentina(), cuerpo.idNavegador, tope, TOPE_POR_NAVEGADOR);
     if (!r.permitido) return responderJSON({ ok: false, motivo: r.motivo });
     guardarContadores(r.contadores);
+  } catch (err) {
+    console.error('contadores: ' + err);
+    return responderJSON({ ok: false, motivo: 'error' });
   } finally {
     lock.releaseLock();
   }
@@ -53,7 +58,10 @@ function doPost(e) {
 
 function doGet(e) {
   const accion = e && e.parameter ? e.parameter.accion : '';
-  if (accion === 'ultimas') {
+  // El listado de consultas solo existe en la copia de pruebas: en la demo pública, nadie ve lo que
+  // escribieron otros visitantes (cada uno ve las suyas en la página).
+  const esPrueba = PropertiesService.getScriptProperties().getProperty('MODO') === 'prueba';
+  if (accion === 'ultimas' && esPrueba) {
     try {
       return responderJSON({ ok: true, filas: ultimasFilas(10) });
     } catch (err) {

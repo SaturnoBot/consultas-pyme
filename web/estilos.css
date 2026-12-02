@@ -54,3 +54,4 @@ button:disabled { opacity: .5; cursor: wait; }
   .tarjeta.nueva { animation: aparece .4s ease-out; }
   @keyframes aparece { from { opacity: 0; transform: translateY(-4px); } }
 }
+.etiqueta.tuya { background: var(--ink); color: var(--paper); border-color: var(--ink); }

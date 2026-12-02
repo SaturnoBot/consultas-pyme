@@ -13,25 +13,38 @@
 
   const NOMBRES = { precio_stock: 'precio o stock', pedido: 'pedido', envio: 'envío', reclamo: 'reclamo', otro: 'otro' };
   const MENSAJES = {
-    tope_dia: 'La demo llegó a su límite de hoy. Abajo tenés consultas de ejemplo ya procesadas.',
+    tope_dia: 'La demo llegó a su límite de hoy. Mirá las consultas de ejemplo en el panel.',
     tope_navegador: 'Ya mandaste 5 consultas hoy desde este navegador. Mirá las de ejemplo en el panel.',
     caida: 'No pudimos procesar tu consulta ahora. Probá de nuevo en un rato; mientras, mirá las de ejemplo.',
   };
+  const TIEMPO_MAXIMO_MS = 60000;
 
-  let mostrandoEjemplos = false;
-  let ejemplosCache = null;
-  const propias = []; // consultas mandadas desde esta pestaña, por si la planilla tarda en devolverlas
+  // El panel muestra lo que mandaste desde esta pestaña y, abajo, ejemplos ya procesados.
+  // Nunca muestra lo que escribieron otros visitantes.
+  const propias = [];
+  let ejemplos = [];
+  let idEnMemoria = null;
 
-  $('link-planilla').href = CONFIG.planilla;
   $('link-video').href = CONFIG.video;
 
   function idNavegador() {
-    let id = localStorage.getItem('idNavegador');
-    if (!id || !/^[a-z0-9-]{8,64}$/.test(id)) {
-      id = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()).toLowerCase();
-      localStorage.setItem('idNavegador', id);
+    const valido = (v) => typeof v === 'string' && /^[a-z0-9-]{8,64}$/.test(v);
+    try {
+      let id = localStorage.getItem('idNavegador');
+      if (!valido(id)) {
+        id = nuevoId();
+        localStorage.setItem('idNavegador', id);
+      }
+      return id;
+    } catch (e) {
+      // Navegador con el almacenamiento bloqueado: el id vive mientras la pestaña esté abierta.
+      if (!idEnMemoria) idEnMemoria = nuevoId();
+      return idEnMemoria;
     }
-    return id;
+  }
+
+  function nuevoId() {
+    return (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()).toLowerCase();
   }
 
   function decir(texto, tipo) {
@@ -51,6 +64,7 @@
     li.className = 'tarjeta' + (nueva ? ' nueva' : '');
     const et = document.createElement('div');
     et.className = 'etiquetas';
+    if (nueva) et.append(etiqueta('tu consulta', 'tuya'));
     et.append(etiqueta(NOMBRES[fila.categoria] || 'otro'));
     if (fila.urgente) et.append(etiqueta('urgente', 'urgente'));
     if (fila.estado === 'revisar') et.append(etiqueta('revisar antes de mandar', 'revisar'));
@@ -69,50 +83,33 @@
     return li;
   }
 
-  function pintar(filas, primeraNueva) {
-    lista.replaceChildren(...filas.map((f, i) => tarjeta(f, primeraNueva && i === 0)));
+  function pintar() {
+    lista.replaceChildren(
+      ...propias.map((f) => tarjeta(f, true)),
+      ...ejemplos.map((f) => tarjeta(f, false))
+    );
+    avisoEjemplos.hidden = ejemplos.length === 0;
   }
 
-  async function mostrarEjemplos(motivo) {
-    mostrandoEjemplos = true;
-    avisoEjemplos.textContent = motivo || 'Estas son consultas de ejemplo ya procesadas.';
-    avisoEjemplos.hidden = false;
-    if (!ejemplosCache) {
-      try {
-        ejemplosCache = await fetch('ejemplos.json').then((r) => r.json());
-      } catch (e) {
-        ejemplosCache = [];
-      }
+  async function cargarEjemplos() {
+    try {
+      ejemplos = (await fetch('ejemplos.json').then((r) => r.json())).slice().reverse();
+    } catch (e) {
+      ejemplos = [];
     }
-    pintar(ejemplosCache.slice().reverse());
+    avisoEjemplos.textContent = 'Abajo, consultas de ejemplo ya procesadas. Las que mandes vos aparecen arriba.';
+    pintar();
   }
 
   async function pedir(url, opciones) {
     const ctrl = new AbortController();
-    const reloj = setTimeout(() => ctrl.abort(), 30000);
+    const reloj = setTimeout(() => ctrl.abort(), TIEMPO_MAXIMO_MS);
     try {
       const r = await fetch(url, Object.assign({ signal: ctrl.signal }, opciones));
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return await r.json();
     } finally {
       clearTimeout(reloj);
-    }
-  }
-
-  async function actualizarPanel() {
-    if (mostrandoEjemplos) return;
-    try {
-      const datos = await pedir(CONFIG.endpoint + '?accion=ultimas');
-      if (!datos.ok || !Array.isArray(datos.filas) || datos.filas.length === 0) {
-        if (propias.length) return; // la planilla todavía no devolvió la tuya: queda la que ya se ve
-        await mostrarEjemplos('Todavía no hay consultas hoy. Mientras, estas son de ejemplo.');
-        mostrandoEjemplos = false;
-        return;
-      }
-      avisoEjemplos.hidden = true;
-      pintar(datos.filas);
-    } catch (e) {
-      await mostrarEjemplos('No pudimos traer las consultas en vivo. Estas son de ejemplo.');
     }
   }
 
@@ -137,30 +134,24 @@
         body: JSON.stringify({ consulta: consulta, trampa: trampa.value, idNavegador: idNavegador() }),
       });
       if (r.ok && r.fila) {
-        decir('Listo: el dueño ya la ve ordenada en el panel.', 'ok');
+        decir('Listo: así la ve el dueño, ordenada y con un borrador para revisar.', 'ok');
         campo.value = '';
         contador.textContent = '0 de 500';
-        mostrandoEjemplos = false;
-        avisoEjemplos.hidden = true;
         propias.unshift(r.fila);
-        pintar(propias, true);
+        pintar();
       } else if (r.motivo === 'tope_dia' || r.motivo === 'tope_navegador') {
         decir(MENSAJES[r.motivo], 'error');
-        await mostrarEjemplos(MENSAJES[r.motivo]);
       } else if (r.motivo === 'vacia' || r.motivo === 'larga') {
         decir('Escribí tu consulta en entre 5 y 500 letras.', 'error');
       } else {
         decir(MENSAJES.caida, 'error');
-        await mostrarEjemplos(MENSAJES.caida);
       }
     } catch (e) {
       decir(MENSAJES.caida, 'error');
-      await mostrarEjemplos(MENSAJES.caida);
     } finally {
       boton.disabled = false;
     }
   });
 
-  actualizarPanel();
-  setInterval(actualizarPanel, CONFIG.cadaCuantoMs || 5000);
+  cargarEjemplos();
 })();

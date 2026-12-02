@@ -21,8 +21,13 @@ const ESQUEMA_RESPUESTA = {
   required: ['categoria', 'urgente', 'producto', 'zona', 'cantidad', 'borrador', 'enCatalogo'],
 };
 
+// Caracteres invisibles (ancho cero) y de dirección (bidi): no aportan nada y sirven para disfrazar texto.
+const INVISIBLES = /[​-‏‪-‮⁠-⁤⁦-⁩﻿]/g;
+
 function validarConsulta(cuerpo) {
-  const c = cuerpo && typeof cuerpo.consulta === 'string' ? cuerpo.consulta.trim() : '';
+  const c = cuerpo && typeof cuerpo.consulta === 'string'
+    ? cuerpo.consulta.replace(INVISIBLES, '').trim()
+    : '';
   if (c.length < LARGO_MIN) return { ok: false, motivo: 'vacia' };
   if (c.length > LARGO_MAX) return { ok: false, motivo: 'larga' };
   if (cuerpo.trampa) return { ok: false, motivo: 'robot' };
@@ -56,7 +61,7 @@ function armarPedidoIA(consulta, catalogo, negocio) {
   ].join('\n');
   return {
     systemInstruction,
-    contenido: `Mensaje del cliente:\n"""\n${consulta}\n"""`,
+    contenido: `Mensaje del cliente:\n"""\n${String(consulta).replace(/"""/g, '"')}\n"""`,
     esquema: ESQUEMA_RESPUESTA,
   };
 }
@@ -90,7 +95,8 @@ function interpretarRespuestaIA(texto, catalogo, negocio) {
     estado: 'borrador',
   };
   const raro = CATEGORIAS.indexOf(r.categoria) < 0;
-  if (raro || !r.enCatalogo || preciosInventados(fila.borrador, catalogo, negocio).length) {
+  const promesaRara = /gratis|descuento|\d+\s*%|promo/i.test(fila.borrador);
+  if (raro || promesaRara || !r.enCatalogo || preciosInventados(fila.borrador, catalogo, negocio).length) {
     fila.estado = 'revisar';
   }
   return fila;
@@ -112,7 +118,8 @@ function preciosInventados(borrador, catalogo, negocio) {
   if (negocio) {
     Object.keys(negocio).forEach((k) => {
       const nums = String(negocio[k]).match(/\d+(?:\.\d{3})*/g) || [];
-      nums.forEach((s) => validos.add(Number(s.replace(/\./g, ''))));
+      // Solo montos (100 o más): los horarios y los días no son precios.
+      nums.map((s) => Number(s.replace(/\./g, ''))).filter((n) => n >= 100).forEach((n) => validos.add(n));
     });
   }
   return montosEn(borrador).filter((m) => !validos.has(m));
@@ -124,6 +131,13 @@ function textoSeguroParaPlanilla(valor) {
   return /^[=+\-@\t\r]/.test(valor) ? "'" + valor : valor;
 }
 
+// En el mail al dueño no van links que haya escrito un visitante (o que la IA haya repetido).
+function textoParaMail(texto) {
+  return String(texto)
+    .replace(INVISIBLES, '')
+    .replace(/(https?:\/\/|www\.)\S+/gi, '[link quitado]');
+}
+
 function debeAvisar(fila) {
   return fila.categoria === 'reclamo' || fila.urgente === true;
 }
@@ -132,6 +146,6 @@ if (typeof module !== 'undefined') {
   module.exports = {
     CATEGORIAS, ESQUEMA_RESPUESTA, BORRADOR_GENERICO,
     validarConsulta, armarPedidoIA, interpretarRespuestaIA, preciosInventados, debeAvisar,
-    textoSeguroParaPlanilla,
+    textoSeguroParaPlanilla, textoParaMail,
   };
 }

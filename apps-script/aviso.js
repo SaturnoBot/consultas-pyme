@@ -23,19 +23,25 @@ function unaLinea(texto, largo) {
 function avisarDueno(fila) {
   if (PropertiesService.getScriptProperties().getProperty('MODO') === 'prueba') return;
   if (!quedanMails()) return;
-  const asunto = '[Demo vivero] ' + fila.categoria + (fila.urgente ? ' urgente' : '') + ': ' + unaLinea(fila.consulta, 40);
+  const asunto = '[Demo vivero] ' + fila.categoria + (fila.urgente ? ' urgente' : '') + ': ' + unaLinea(textoParaMail(fila.consulta), 40);
   const cuerpo = [
     'Entró una consulta que conviene mirar.',
+    'OJO: el texto lo escribió un visitante anónimo de la demo pública. Los links se quitaron.',
     '',
-    'Consulta: ' + fila.consulta,
+    'Consulta: ' + textoParaMail(fila.consulta).slice(0, 500),
     'Categoría: ' + fila.categoria + (fila.urgente ? ' (urgente)' : ''),
     '',
     'Borrador de respuesta (revisalo antes de mandarlo):',
-    fila.borrador,
+    textoParaMail(fila.borrador).slice(0, 1000),
     '',
     'Planilla: ' + SpreadsheetApp.getActive().getUrl(),
   ].join('\n');
-  MailApp.sendEmail(Session.getEffectiveUser().getEmail(), asunto, cuerpo);
+  try {
+    MailApp.sendEmail(Session.getEffectiveUser().getEmail(), asunto, cuerpo);
+  } catch (e) {
+    // La fila ya quedó anotada: un mail que falla no tiene que convertirse en error para el visitante.
+    console.error('No se pudo mandar el mail: ' + e);
+  }
 }
 
 // Si la IA deja de responder, avisa una sola vez por día.
