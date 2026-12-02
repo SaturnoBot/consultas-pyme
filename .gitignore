@@ -1,0 +1,5 @@
+node_modules/
+.clasprc.json
+test-results/
+playwright-report/
+.superpowers/

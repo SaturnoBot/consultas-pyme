@@ -1,0 +1,11 @@
+clave,valor
+nombre,"Vivero El Brote (negocio inventado para la demo)"
+ubicacion,"Berisso (dirección ficticia)"
+horarios,"Martes a sábado de 9 a 13 y de 15 a 19. Domingos de 9 a 13. Lunes cerrado."
+envio_berisso,"Envío a Berisso: 3000 pesos"
+envio_ensenada,"Envío a Ensenada: 4500 pesos"
+envio_la_plata,"Envío a La Plata: 6000 pesos"
+envio_otras_zonas,"No hacemos envíos fuera de Berisso, Ensenada y La Plata."
+envio_dias,"Los envíos salen martes y viernes por la tarde."
+medios_de_pago,"Efectivo, transferencia y Mercado Pago."
+cambios,"Cambios de plantas dentro de los 7 días con el ticket. Macetas rotas en el envío se reponen sin cargo."
