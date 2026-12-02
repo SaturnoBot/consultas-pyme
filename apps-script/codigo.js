@@ -17,7 +17,9 @@ function doPost(e) {
   const v = validarConsulta(cuerpo);
   if (!v.ok) return responderJSON({ ok: false, motivo: v.motivo });
 
-  const tope = Number(PropertiesService.getScriptProperties().getProperty('TOPE_DIA')) || TOPE_DIA_DEFECTO;
+  const props = PropertiesService.getScriptProperties();
+  // La copia de pruebas no usa IA ni manda mails: su tope es alto para que corran las pruebas automáticas.
+  const tope = props.getProperty('MODO') === 'prueba' ? 1000 : Number(props.getProperty('TOPE_DIA')) || TOPE_DIA_DEFECTO;
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) return responderJSON({ ok: false, motivo: 'error' });
   try {
