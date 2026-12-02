@@ -79,7 +79,11 @@ function prepararPlanilla() {
   crear('Consultas', [COLUMNAS_CONSULTAS]);
   const sobra = libro.getSheetByName('Hoja 1') || libro.getSheetByName('Sheet1');
   if (sobra && libro.getSheets().length > 1) libro.deleteSheet(sobra);
-  console.log('Productos cargados: ' + (DATOS_CATALOGO.length - 1));
+  // La planilla de pruebas trabaja sin IA y sin mails; la de la demo, con las dos.
+  const props = PropertiesService.getScriptProperties();
+  if (/pruebas/i.test(libro.getName())) props.setProperty('MODO', 'prueba');
+  else props.deleteProperty('MODO');
+  console.log('Productos cargados: ' + (DATOS_CATALOGO.length - 1) + '. Modo: ' + (props.getProperty('MODO') || 'demo real'));
 }
 
 function probarLectura() {
