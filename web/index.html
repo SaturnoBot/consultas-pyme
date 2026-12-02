@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Consultas que se ordenan solas · demo</title>
+  <meta name="description" content="Demo: la IA ordena las consultas de una pyme, escribe un borrador y lo anota en una planilla de Google.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+  <div class="aviso-demo" role="note">
+    <strong>Demo con un vivero inventado.</strong> No escribas datos reales: lo que mandes lo procesa una IA de Google en su versión gratis.
+  </div>
+
+  <header class="cabecera">
+    <p class="volanta">Automatización con IA · demo</p>
+    <h1>Consultas que se ordenan solas</h1>
+    <p class="bajada">Un cliente le escribe al vivero. La IA clasifica la consulta, escribe un borrador con los precios del catálogo y lo anota en una planilla. Si es un reclamo, le avisa al dueño por mail. El dueño revisa y responde él: la IA nunca contesta sola.</p>
+  </header>
+
+  <main class="dos-columnas">
+    <section class="panel" aria-labelledby="t-cliente">
+      <h2 id="t-cliente"><span class="num">1</span> Escribile al vivero</h2>
+      <p class="ayuda">Probá con algo como «¿tienen tomate cherry? ¿envían a La Plata?» o «la maceta llegó rota».</p>
+      <form id="form-consulta" novalidate>
+        <label for="consulta">Tu consulta</label>
+        <textarea id="consulta" name="consulta" rows="5" maxlength="500" required placeholder="Hola, ¿tienen albahaca? ¿Cuánto sale?"></textarea>
+        <div class="trampa" aria-hidden="true">
+          <label for="sitio">No completes este campo</label>
+          <input id="sitio" name="sitio" type="text" tabindex="-1" autocomplete="off">
+        </div>
+        <div class="fila-boton">
+          <span id="contador" class="contador">0 de 500</span>
+          <button id="mandar" type="submit">Mandar consulta</button>
+        </div>
+        <p id="estado" class="estado" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <section class="panel panel-dueno" aria-labelledby="t-dueno">
+      <h2 id="t-dueno"><span class="num">2</span> Lo que ve el dueño</h2>
+      <p class="ayuda">Las últimas consultas, ya ordenadas. Se actualiza solo.</p>
+      <p id="aviso-ejemplos" class="aviso-ejemplos" hidden></p>
+      <ol id="lista" class="lista" aria-live="polite"></ol>
+    </section>
+  </main>
+
+  <footer class="pie">
+    <a id="link-planilla" href="#">Ver la planilla de verdad (solo lectura)</a>
+    <a id="link-video" href="#">Ver el video de un minuto</a>
+    <a id="link-repo" href="https://github.com/SaturnoBot/consultas-pyme">Código y pruebas en GitHub</a>
+    <p>Hecha por <a href="https://saturnobot.github.io">Santiago Santilli</a> con ayuda de IA.</p>
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
