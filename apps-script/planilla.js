@@ -3,8 +3,13 @@
 const COLUMNAS_CONSULTAS = ['fecha', 'consulta', 'categoria', 'urgente', 'producto', 'zona', 'cantidad', 'borrador', 'estado'];
 
 function hoja(nombre) {
-  const h = SpreadsheetApp.getActive().getSheetByName(nombre);
-  if (!h) throw new Error('Falta la pestaña ' + nombre + '. Corré prepararPlanilla().');
+  let h = SpreadsheetApp.getActive().getSheetByName(nombre);
+  if (!h) {
+    // Primera vez: la planilla se arma sola (pestañas y datos del vivero).
+    prepararPlanilla();
+    h = SpreadsheetApp.getActive().getSheetByName(nombre);
+  }
+  if (!h) throw new Error('Falta la pestaña ' + nombre);
   return h;
 }
 
